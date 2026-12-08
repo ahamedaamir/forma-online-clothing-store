@@ -1,7 +1,14 @@
 import { products as fallbackProducts, latestStyles as fallbackLatestStyles, type Product } from "./products";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+export function getApiBaseUrl(): string {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL.replace(/\/$/, "");
+  }
+  if (typeof window === "undefined" && process.env.BACKEND_URL) {
+    return new URL("/api", process.env.BACKEND_URL).toString().replace(/\/$/, "");
+  }
+  return "/api";
+}
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -32,7 +39,7 @@ export async function getApiReviews(slug?: string): Promise<CustomerReview[]> {
   const endpoint = slug
     ? `/products/${encodeURIComponent(slug)}/reviews`
     : "/products/reviews";
-  const res = await fetch(`${API_BASE_URL}${endpoint}`, { cache: "no-store" });
+  const res = await fetch(`${getApiBaseUrl()}${endpoint}`, { cache: "no-store" });
   const json: ApiResponse<CustomerReview[]> = await res.json();
   if (!res.ok) throw new Error(json.message || "Failed to load reviews");
   return json.data;
@@ -42,7 +49,7 @@ export async function apiCreateReview(
   slug: string,
   review: Pick<CustomerReview, "productName" | "reviewerName" | "rating" | "reviewText">
 ): Promise<CustomerReview> {
-  const res = await fetch(`${API_BASE_URL}/products/${encodeURIComponent(slug)}/reviews`, {
+  const res = await fetch(`${getApiBaseUrl()}/products/${encodeURIComponent(slug)}/reviews`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(review),
@@ -57,7 +64,7 @@ export async function apiCreateReview(
  */
 export async function checkBackendHealth(): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE_URL}/health`, {
+    const res = await fetch(`${getApiBaseUrl()}/health`, {
       method: "GET",
       cache: "no-store",
     });
@@ -82,7 +89,7 @@ export async function getApiProducts(filters?: ProductFilters): Promise<Product[
     if (filters?.sort) params.append("sort", filters.sort);
 
     const queryString = params.toString() ? `?${params.toString()}` : "";
-    const res = await fetch(`${API_BASE_URL}/products${queryString}`, {
+    const res = await fetch(`${getApiBaseUrl()}/products${queryString}`, {
       method: "GET",
       cache: "no-store",
     });
@@ -110,7 +117,7 @@ export async function getApiProducts(filters?: ProductFilters): Promise<Product[
  */
 export async function getApiLatestStyles(): Promise<Product[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/products/latest-styles`, {
+    const res = await fetch(`${getApiBaseUrl()}/products/latest-styles`, {
       method: "GET",
       cache: "no-store",
     });
@@ -128,7 +135,7 @@ export async function getApiLatestStyles(): Promise<Product[]> {
  */
 export async function getApiProduct(slug: string): Promise<Product | undefined> {
   try {
-    const res = await fetch(`${API_BASE_URL}/products/${slug}`, {
+    const res = await fetch(`${getApiBaseUrl()}/products/${slug}`, {
       method: "GET",
       cache: "no-store",
     });
@@ -144,7 +151,7 @@ export async function getApiProduct(slug: string): Promise<Product | undefined> 
  * Create a new product on the backend API
  */
 export async function apiCreateProduct(product: Partial<Product>): Promise<Product> {
-  const res = await fetch(`${API_BASE_URL}/products`, {
+  const res = await fetch(`${getApiBaseUrl()}/products`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(product),
@@ -159,7 +166,7 @@ export async function apiCreateProduct(product: Partial<Product>): Promise<Produ
  * Update an existing product on the backend API
  */
 export async function apiUpdateProduct(slug: string, product: Partial<Product>): Promise<Product> {
-  const res = await fetch(`${API_BASE_URL}/products/${slug}`, {
+  const res = await fetch(`${getApiBaseUrl()}/products/${slug}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(product),
@@ -174,7 +181,7 @@ export async function apiUpdateProduct(slug: string, product: Partial<Product>):
  * Delete a product on the backend API
  */
 export async function apiDeleteProduct(slug: string): Promise<Product> {
-  const res = await fetch(`${API_BASE_URL}/products/${slug}`, {
+  const res = await fetch(`${getApiBaseUrl()}/products/${slug}`, {
     method: "DELETE",
   });
 
@@ -188,7 +195,7 @@ export async function apiDeleteProduct(slug: string): Promise<Product> {
  */
 export async function apiLogin(credentials: { email: string; password: string; role?: string }) {
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
+    const res = await fetch(`${getApiBaseUrl()}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(credentials),
@@ -238,7 +245,7 @@ export async function apiLogin(credentials: { email: string; password: string; r
  */
 export async function apiRegister(userData: { name: string; email: string; password: string }) {
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/register`, {
+    const res = await fetch(`${getApiBaseUrl()}/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(userData),
@@ -267,7 +274,7 @@ export async function apiCheckout(orderData: {
   customer?: { email: string; name?: string };
   total?: number;
 }) {
-  const res = await fetch(`${API_BASE_URL}/cart/checkout`, {
+  const res = await fetch(`${getApiBaseUrl()}/cart/checkout`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(orderData),
@@ -320,7 +327,7 @@ export interface SiteOrder {
  */
 export async function apiGetOrders(): Promise<SiteOrder[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/orders`, { cache: "no-store" });
+    const res = await fetch(`${getApiBaseUrl()}/orders`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
     const json = await res.json();
     return json.data || [];
@@ -334,7 +341,7 @@ export async function apiGetOrders(): Promise<SiteOrder[]> {
  * Update order status on backend API
  */
 export async function apiUpdateOrderStatus(orderId: string, status: string): Promise<SiteOrder> {
-  const res = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/status`, {
+  const res = await fetch(`${getApiBaseUrl()}/orders/${encodeURIComponent(orderId)}/status`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status }),

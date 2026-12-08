@@ -1,12 +1,18 @@
 const express = require('express');
 const router = express.Router();
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { supabase, isConfigured } = require('../supabase');
 
 const dataFilePath = path.join(__dirname, '..', 'data', 'products.json');
-const reviewsFilePath = path.join(__dirname, '..', 'data', 'reviews.json');
+const writableDataFilePath = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'forma-data', 'products.json')
+  : dataFilePath;
+const reviewsFilePath = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'forma-data', 'reviews.json')
+  : path.join(__dirname, '..', 'data', 'reviews.json');
 
 function loadLocalReviews() {
   try {
@@ -21,6 +27,7 @@ function loadLocalReviews() {
 }
 
 function saveLocalReviews(reviews) {
+  fs.mkdirSync(path.dirname(reviewsFilePath), { recursive: true });
   fs.writeFileSync(reviewsFilePath, JSON.stringify(reviews, null, 2), 'utf8');
 }
 
@@ -108,7 +115,10 @@ function getColorHex(colorName) {
 
 function loadLocalProducts() {
   try {
-    const raw = fs.readFileSync(dataFilePath, 'utf8');
+    const filePath = process.env.VERCEL && fs.existsSync(writableDataFilePath)
+      ? writableDataFilePath
+      : dataFilePath;
+    const raw = fs.readFileSync(filePath, 'utf8');
     return JSON.parse(raw);
   } catch (err) {
     console.error('Error loading products from file:', err.message);
@@ -118,7 +128,8 @@ function loadLocalProducts() {
 
 function saveLocalProducts(products) {
   try {
-    fs.writeFileSync(dataFilePath, JSON.stringify(products, null, 2), 'utf8');
+    fs.mkdirSync(path.dirname(writableDataFilePath), { recursive: true });
+    fs.writeFileSync(writableDataFilePath, JSON.stringify(products, null, 2), 'utf8');
     return true;
   } catch (err) {
     console.error('Error saving products to file:', err.message);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { clearCart } from "../lib/cart";
+import { getApiBaseUrl } from "../lib/api";
 import styles from "./checkout.module.css";
 
 type PaymentOrder = {
@@ -23,8 +24,6 @@ type PaymentOrder = {
     lineTotal: number;
   }>;
 };
-
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 function formatLkr(value: number | string) {
   return `LKR ${Number(value).toLocaleString("en-US", {
@@ -54,7 +53,7 @@ export default function PaymentResult({
     async function loadOrder() {
       attempts += 1;
       try {
-        const response = await fetch(`${apiBaseUrl}/orders/${encodeURIComponent(cleanOrderId)}`, {
+        const response = await fetch(`${getApiBaseUrl()}/orders/${encodeURIComponent(cleanOrderId)}`, {
           cache: "no-store",
         });
         const result = await response.json();
@@ -64,7 +63,7 @@ export default function PaymentResult({
         setLoadError("");
         if (mode === "success" && result.order.status === "pending") {
           try {
-            const confirmRes = await fetch(`${apiBaseUrl}/payhere/sandbox-confirm/${encodeURIComponent(cleanOrderId)}`, {
+            const confirmRes = await fetch(`${getApiBaseUrl()}/payhere/sandbox-confirm/${encodeURIComponent(cleanOrderId)}`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ orderId: cleanOrderId }),
@@ -107,7 +106,7 @@ export default function PaymentResult({
     if (!cleanOrderId || confirming) return;
     setConfirming(true);
     try {
-      const response = await fetch(`${apiBaseUrl}/payhere/sandbox-confirm/${encodeURIComponent(cleanOrderId)}`, {
+      const response = await fetch(`${getApiBaseUrl()}/payhere/sandbox-confirm/${encodeURIComponent(cleanOrderId)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId: cleanOrderId }),

@@ -4,6 +4,8 @@ import { getProduct, products } from "../../lib/products";
 import ProductDetail from "./ProductDetail";
 import styles from "./product-detail.module.css";
 
+export const dynamic = "force-dynamic";
+
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
 }
@@ -29,8 +31,11 @@ export default async function ProductPage({
   const { slug } = await params;
   let product = getProduct(slug);
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-    const res = await fetch(`${apiBase}/products/${slug}`, { cache: "no-store" });
+    const backendUrl = process.env.BACKEND_URL;
+    const productUrl = backendUrl
+      ? new URL(`/api/products/${encodeURIComponent(slug)}`, backendUrl).toString()
+      : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/products/${encodeURIComponent(slug)}`;
+    const res = await fetch(productUrl, { cache: "no-store" });
     if (res.ok) {
       const json = await res.json();
       if (json?.data) {

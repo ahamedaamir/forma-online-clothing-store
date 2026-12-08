@@ -10,6 +10,8 @@ const payhere = require('./routes/payhere');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.set('trust proxy', 1);
+
 // Middleware
 app.use(cors({
   origin: '*',
@@ -91,6 +93,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 Forma Backend Server is listening on http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🚀 Forma Backend Server is listening on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

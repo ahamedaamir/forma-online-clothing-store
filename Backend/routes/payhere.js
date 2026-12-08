@@ -1,9 +1,12 @@
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const productFile = path.join(__dirname, '..', 'data', 'products.json');
-const ordersFile = path.join(__dirname, '..', 'data', 'orders.json');
+const ordersFile = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'forma-data', 'orders.json')
+  : path.join(__dirname, '..', 'data', 'orders.json');
 const products = JSON.parse(fs.readFileSync(productFile, 'utf8'));
 
 function md5(value) {
@@ -148,6 +151,24 @@ function getPublicUrl(value, fallback) {
   return url.toString().replace(/\/$/, '');
 }
 
+function getRequestOrigin(req) {
+  const forwardedHost = typeof req.get === 'function' ? req.get('x-forwarded-host') : '';
+  const rawHost = (forwardedHost ? forwardedHost.split(',')[0] : (typeof req.get === 'function' ? req.get('host') : '')) || '';
+  const host = rawHost.trim();
+  if (host) {
+    const forwardedProto = typeof req.get === 'function' ? req.get('x-forwarded-proto') : '';
+    const rawProto = (forwardedProto ? forwardedProto.split(',')[0] : req.protocol || 'https') || 'https';
+    return `${rawProto.trim()}://${host}`;
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+  return '';
+}
+
 const DEFAULT_SANDBOX_MERCHANT_ID = '1238527';
 const DEFAULT_SANDBOX_MERCHANT_SECRET = 'MzI4MzA5NDY1NDE0MTk4MjIxMjYzNDY0Mzk2NDg4MzI3NDEwNzE4OA==';
 
@@ -174,12 +195,18 @@ function createOrder(req, res) {
   let baseUrl;
   let frontendUrl;
   try {
+    const requestOrigin = getRequestOrigin(req);
     let rawBase = process.env.BASE_URL;
     if (!rawBase || rawBase.includes('payhere.lk')) {
-      rawBase = `http://localhost:${process.env.PORT || 5000}`;
+      rawBase = requestOrigin || `http://localhost:${process.env.PORT || 5000}`;
     }
     baseUrl = getPublicUrl(rawBase);
-    frontendUrl = getPublicUrl(process.env.FRONTEND_URL, 'http://localhost:3000');
+
+    const requestCorsOrigin = typeof req.get === 'function' ? req.get('origin') : '';
+    const defaultFrontend = process.env.VERCEL
+      ? (requestOrigin || requestCorsOrigin || 'http://localhost:3000')
+      : (requestCorsOrigin || requestOrigin || 'http://localhost:3000');
+    frontendUrl = getPublicUrl(process.env.FRONTEND_URL, defaultFrontend);
   } catch {
     return res.status(500).json({ success: false, message: 'The checkout URLs are invalid in server configuration.' });
   }

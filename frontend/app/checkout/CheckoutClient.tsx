@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Script from "next/script";
 import { products, type ProductColorway } from "../lib/products";
+import { getApiBaseUrl } from "../lib/api";
 import {
   clearCart,
   getCartLines,
@@ -63,7 +64,6 @@ type CreateOrderResponse = {
   fields?: Record<string, string>;
 };
 
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 const configuredDeliveryFee = Number(process.env.NEXT_PUBLIC_DELIVERY_FEE || "350");
 const deliveryFee = Number.isFinite(configuredDeliveryFee) && configuredDeliveryFee >= 0
   ? configuredDeliveryFee
@@ -202,7 +202,7 @@ export default function CheckoutClient() {
     setSubmitting(true);
     setRequestError("");
     try {
-      const response = await fetch(`${apiBaseUrl}/checkout/create-order`, {
+      const response = await fetch(`${getApiBaseUrl()}/checkout/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
